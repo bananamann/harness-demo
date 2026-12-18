@@ -1,0 +1,41 @@
+environment:
+  name: dev
+  identifier: dev
+  orgIdentifier: default
+  projectIdentifier: default_project
+  type: PreProduction
+---
+environment:
+  name: prod
+  identifier: prod
+  orgIdentifier: default
+  projectIdentifier: default_project
+  type: Production
+---
+infrastructureDefinition:
+  name: k3d-dev
+  identifier: k3d_dev
+  orgIdentifier: default
+  projectIdentifier: default_project
+  environmentRef: dev
+  deploymentType: NativeHelm
+  type: KubernetesDirect
+  spec:
+    connectorRef: k3d_dev
+    namespace: dev
+    releaseName: random-message
+  allowSimultaneousDeployments: false
+---
+infrastructureDefinition:
+  name: k3d-prod
+  identifier: k3d_prod
+  orgIdentifier: default
+  projectIdentifier: default_project
+  environmentRef: prod
+  deploymentType: NativeHelm
+  type: KubernetesDirect
+  spec:
+    connectorRef: k3d_prod
+    namespace: prod
+    releaseName: random-message
+  allowSimultaneousDeployments: false

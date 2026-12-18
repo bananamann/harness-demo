@@ -1,0 +1,14 @@
+{
+  "name": "random-message",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tiny Express API that returns a random message",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

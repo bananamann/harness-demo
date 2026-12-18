@@ -1,0 +1,14 @@
+# Defaults for running the chart by hand. The pipeline overrides these
+# with .harness/values.yaml.
+image: ghcr.io/bananamann/harness-demo:latest
+imagePullPolicy: IfNotPresent
+
+# Shown in the API response.
+appEnv: local
+appVersion: dev
+
+replicas: 1
+nodePort: 30080
+
+# Base64 .dockerconfigjson for pulling a private image. Leave empty for a public image.
+dockercfg: ""

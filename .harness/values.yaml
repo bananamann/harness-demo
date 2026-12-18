@@ -1,0 +1,6 @@
+# Helm values the pipeline layers over chart/values.yaml.
+# Harness resolves the <+...> expressions at deploy time.
+image: <+artifacts.primary.image>
+appEnv: <+infra.namespace> # namespaces are named dev and prod
+appVersion: <+artifacts.primary.tag>
+dockercfg: <+artifacts.primary.imagePullSecret>

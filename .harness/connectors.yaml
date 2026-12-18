@@ -1,0 +1,25 @@
+# One Kubernetes connector per cluster. Each uses the credentials of the
+# delegate running inside that cluster, picked by delegate name.
+connector:
+  name: k3d-dev
+  identifier: k3d_dev
+  orgIdentifier: default
+  projectIdentifier: default_project
+  type: K8sCluster
+  spec:
+    credential:
+      type: InheritFromDelegate
+    delegateSelectors:
+      - k3d-dev
+---
+connector:
+  name: k3d-prod
+  identifier: k3d_prod
+  orgIdentifier: default
+  projectIdentifier: default_project
+  type: K8sCluster
+  spec:
+    credential:
+      type: InheritFromDelegate
+    delegateSelectors:
+      - k3d-prod

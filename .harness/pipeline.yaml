@@ -1,0 +1,143 @@
+# Harness "new experience" (v1) pipeline format: steps sit directly under each stage.
+pipeline:
+  id: random_message
+  name: random-message
+  repo:
+    name: bananamann/harness-demo
+    connector: HARNESS_DEMO_GH_CLASSIC
+  stages:
+    # Runs on a Harness Cloud VM. arm64 because the k3d nodes run on Apple Silicon.
+    - name: Build
+      id: build
+      runtime: cloud
+      platform:
+        os: linux
+        arch: arm64
+      clone:
+        enabled: true
+      steps:
+        - name: Unit tests
+          id: unit_tests
+          run:
+            shell: sh
+            script: |
+              cd app
+              npm ci
+              npm test
+        - name: Build and push to Docker
+          id: Build_and_push_to_Docker
+          build:
+            uses: buildAndPushToDocker
+            with:
+              connector: INTERVIEW_DEMO_GHCR
+              repo: ghcr.io/bananamann/harness-demo
+              tags:
+                - ${{ codebase.short_sha }}
+              dockerfile: app/Dockerfile
+              context: app
+
+    # Runs inside the dev cluster, through the k3d-dev delegate.
+    - name: Deploy Dev
+      id: deploy_dev
+      service:
+        type: helm
+        items:
+          - id: random_message
+      environment:
+        items:
+          - id: dev
+            deploy-to: k3d_dev
+      runtime:
+        kubernetes:
+          namespace: dev
+          connector: k3d_dev
+      steps:
+        - name: Helm Basic Deploy
+          id: helm_deploy
+          template:
+            uses: helmBasicDeployStep
+        # Runs as a pod in the dev cluster, so it can reach the service by its in-cluster name.
+        - name: Smoke test
+          id: smoke_test
+          run:
+            # Reuses the app image just built, so the only registry connector needed is GHCR.
+            container:
+              image: ghcr.io/bananamann/harness-demo:${{ codebase.short_sha }}
+              connector: INTERVIEW_DEMO_GHCR
+            shell: sh
+            script: |
+              set -eu
+              URL=http://random-message.dev.svc.cluster.local/
+              BODY=""
+              for i in 1 2 3 4 5 6 7 8 9 10; do
+                BODY=$(wget -qO- "$URL") && break
+                sleep 3
+              done
+              echo "$BODY"
+              echo "$BODY" | grep -q '"env":"dev"' || { echo "wrong env"; exit 1; }
+              echo "$BODY" | grep -q '"appVersion":"${{ codebase.short_sha }}"' || { echo "wrong appVersion"; exit 1; }
+              echo "$BODY" | grep -q '"message":"..*"' || { echo "no message"; exit 1; }
+              echo "smoke test passed"
+      rollback:
+        - group:
+            steps:
+              - name: Helm Rollback
+                id: helm_rollback
+                template:
+                  uses: helmRollbackStep
+      on-failure:
+        - errors:
+            - all
+          action: stage-rollback
+
+    # Runs only if Deploy Dev (including its smoke test) succeeded.
+    - name: Deploy Prod
+      id: deploy_prod
+      service:
+        type: helm
+        items:
+          - id: random_message
+      environment:
+        items:
+          - id: prod
+            deploy-to: k3d_prod
+      runtime:
+        kubernetes:
+          namespace: prod
+          connector: k3d_prod
+      steps:
+        - name: Helm Basic Deploy
+          id: helm_deploy
+          template:
+            uses: helmBasicDeployStep
+        - name: Smoke test
+          id: smoke_test
+          run:
+            # Reuses the app image just built, so the only registry connector needed is GHCR.
+            container:
+              image: ghcr.io/bananamann/harness-demo:${{ codebase.short_sha }}
+              connector: INTERVIEW_DEMO_GHCR
+            shell: sh
+            script: |
+              set -eu
+              URL=http://random-message.prod.svc.cluster.local/
+              BODY=""
+              for i in 1 2 3 4 5 6 7 8 9 10; do
+                BODY=$(wget -qO- "$URL") && break
+                sleep 3
+              done
+              echo "$BODY"
+              echo "$BODY" | grep -q '"env":"prod"' || { echo "wrong env"; exit 1; }
+              echo "$BODY" | grep -q '"appVersion":"${{ codebase.short_sha }}"' || { echo "wrong appVersion"; exit 1; }
+              echo "smoke test passed"
+      rollback:
+        - group:
+            steps:
+              - name: Helm Rollback
+                id: helm_rollback
+                template:
+                  uses: helmRollbackStep
+      on-failure:
+        - errors:
+            - all
+          action: stage-rollback

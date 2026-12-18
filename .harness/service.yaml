@@ -1,0 +1,45 @@
+service:
+  name: random-message
+  identifier: random_message
+  orgIdentifier: default
+  projectIdentifier: default_project
+  serviceDefinition:
+    type: NativeHelm
+    spec:
+      manifests:
+        - manifest:
+            identifier: chart
+            type: HelmChart
+            spec:
+              store:
+                type: Github
+                spec:
+                  connectorRef: HARNESS_DEMO_GH_CLASSIC
+                  repoName: harness-demo # remove if the connector points at the repo URL, not the account
+                  gitFetchType: Branch
+                  branch: main
+                  folderPath: chart
+              helmVersion: V3
+        - manifest:
+            identifier: values
+            type: Values
+            spec:
+              store:
+                type: Github
+                spec:
+                  connectorRef: HARNESS_DEMO_GH_CLASSIC
+                  repoName: harness-demo
+                  gitFetchType: Branch
+                  branch: main
+                  paths:
+                    - .harness/values.yaml
+      artifacts:
+        primary:
+          primaryArtifactRef: ghcr
+          sources:
+            - identifier: ghcr
+              type: DockerRegistry
+              spec:
+                connectorRef: INTERVIEW_DEMO_GHCR
+                imagePath: bananamann/harness-demo
+                tag: <+codebase.shortCommitSha>
