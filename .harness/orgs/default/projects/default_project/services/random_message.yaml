@@ -41,4 +41,4 @@ service:
               spec:
                 connectorRef: INTERVIEW_DEMO_GHCR
                 imagePath: bananamann/harness-demo
-                tag: v${{ pipeline.seq_id }}
+                tag: v<+pipeline.sequenceId>

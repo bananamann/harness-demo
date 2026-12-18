@@ -6,13 +6,11 @@ pipeline:
     name: bananamann/harness-demo
     connector: HARNESS_DEMO_GH_CLASSIC
   stages:
-    # Runs on a Harness Cloud VM. arm64 because the k3d nodes run on Apple Silicon.
+    # Runs on a Harness Cloud VM (default x86 machine: the arm64 ones sat queued indefinitely).
+    # TODO: the image must still be built for arm64, because the k3d nodes run on Apple Silicon.
     - name: Build
       id: build
       runtime: cloud
-      platform:
-        os: linux
-        arch: arm64
       clone:
         enabled: true
       steps:
@@ -32,9 +30,8 @@ pipeline:
               connector: INTERVIEW_DEMO_GHCR
               repo: ghcr.io/bananamann/harness-demo
               tags:
-                # v1, v2, ... one per pipeline run; the commit SHA tag is kept for traceability.
-                - v${{ pipeline.seq_id }}
-                - ${{ codebase.short_sha }}
+                # v1, v2, ... one per pipeline run.
+                - v${{ pipeline.sequenceId }}
               dockerfile: app/Dockerfile
               context: app
 
@@ -62,9 +59,10 @@ pipeline:
         - name: Smoke test
           id: smoke_test
           run:
-            # The image this run just built; only used here as a toolbox for wget.
+            # A small public tool image (has sh and wget, supports arm64). The name must be a fixed
+            # string: with an expression in it, stage initialize failed with "image is required".
             container:
-              image: ghcr.io/bananamann/harness-demo:v${{ pipeline.seq_id }}
+              image: ghcr.io/containerd/busybox:1.36
               connector: INTERVIEW_DEMO_GHCR
             shell: sh
             script: |
@@ -77,7 +75,7 @@ pipeline:
               done
               echo "$BODY"
               echo "$BODY" | grep -q '"env":"dev"' || { echo "wrong env"; exit 1; }
-              echo "$BODY" | grep -q '"appVersion":"v${{ pipeline.seq_id }}"' || { echo "wrong appVersion"; exit 1; }
+              echo "$BODY" | grep -q '"appVersion":"v${{ pipeline.sequenceId }}"' || { echo "wrong appVersion"; exit 1; }
               echo "$BODY" | grep -q '"message":"..*"' || { echo "no message"; exit 1; }
               echo "smoke test passed"
       rollback:
@@ -115,9 +113,10 @@ pipeline:
         - name: Smoke test
           id: smoke_test
           run:
-            # The image this run just built; only used here as a toolbox for wget.
+            # A small public tool image (has sh and wget, supports arm64). The name must be a fixed
+            # string: with an expression in it, stage initialize failed with "image is required".
             container:
-              image: ghcr.io/bananamann/harness-demo:v${{ pipeline.seq_id }}
+              image: ghcr.io/containerd/busybox:1.36
               connector: INTERVIEW_DEMO_GHCR
             shell: sh
             script: |
@@ -130,7 +129,7 @@ pipeline:
               done
               echo "$BODY"
               echo "$BODY" | grep -q '"env":"prod"' || { echo "wrong env"; exit 1; }
-              echo "$BODY" | grep -q '"appVersion":"v${{ pipeline.seq_id }}"' || { echo "wrong appVersion"; exit 1; }
+              echo "$BODY" | grep -q '"appVersion":"v${{ pipeline.sequenceId }}"' || { echo "wrong appVersion"; exit 1; }
               echo "smoke test passed"
       rollback:
         - group:
