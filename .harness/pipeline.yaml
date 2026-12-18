@@ -32,6 +32,8 @@ pipeline:
               connector: INTERVIEW_DEMO_GHCR
               repo: ghcr.io/bananamann/harness-demo
               tags:
+                # v1, v2, ... one per pipeline run; the commit SHA tag is kept for traceability.
+                - v${{ pipeline.seq_id }}
                 - ${{ codebase.short_sha }}
               dockerfile: app/Dockerfile
               context: app
@@ -60,9 +62,9 @@ pipeline:
         - name: Smoke test
           id: smoke_test
           run:
-            # Reuses the app image just built, so the only registry connector needed is GHCR.
+            # The image this run just built; only used here as a toolbox for wget.
             container:
-              image: ghcr.io/bananamann/harness-demo:${{ codebase.short_sha }}
+              image: ghcr.io/bananamann/harness-demo:v${{ pipeline.seq_id }}
               connector: INTERVIEW_DEMO_GHCR
             shell: sh
             script: |
@@ -75,7 +77,7 @@ pipeline:
               done
               echo "$BODY"
               echo "$BODY" | grep -q '"env":"dev"' || { echo "wrong env"; exit 1; }
-              echo "$BODY" | grep -q '"appVersion":"${{ codebase.short_sha }}"' || { echo "wrong appVersion"; exit 1; }
+              echo "$BODY" | grep -q '"appVersion":"v${{ pipeline.seq_id }}"' || { echo "wrong appVersion"; exit 1; }
               echo "$BODY" | grep -q '"message":"..*"' || { echo "no message"; exit 1; }
               echo "smoke test passed"
       rollback:
@@ -113,9 +115,9 @@ pipeline:
         - name: Smoke test
           id: smoke_test
           run:
-            # Reuses the app image just built, so the only registry connector needed is GHCR.
+            # The image this run just built; only used here as a toolbox for wget.
             container:
-              image: ghcr.io/bananamann/harness-demo:${{ codebase.short_sha }}
+              image: ghcr.io/bananamann/harness-demo:v${{ pipeline.seq_id }}
               connector: INTERVIEW_DEMO_GHCR
             shell: sh
             script: |
@@ -128,7 +130,7 @@ pipeline:
               done
               echo "$BODY"
               echo "$BODY" | grep -q '"env":"prod"' || { echo "wrong env"; exit 1; }
-              echo "$BODY" | grep -q '"appVersion":"${{ codebase.short_sha }}"' || { echo "wrong appVersion"; exit 1; }
+              echo "$BODY" | grep -q '"appVersion":"v${{ pipeline.seq_id }}"' || { echo "wrong appVersion"; exit 1; }
               echo "smoke test passed"
       rollback:
         - group:
