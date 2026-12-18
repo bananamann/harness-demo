@@ -6,6 +6,19 @@ service:
     spec:
       manifests:
         - manifest:
+            identifier: chart
+            type: HelmChart
+            spec:
+              store:
+                type: Github
+                spec:
+                  connectorRef: HARNESS_DEMO_GH_CLASSIC
+                  repoName: bananamann/harness-demo
+                  gitFetchType: Branch
+                  branch: main
+                  folderPath: chart
+              helmVersion: V3
+        - manifest:
             identifier: random_message_manifest
             spec:
               store:
@@ -19,3 +32,13 @@ service:
                 type: Github
               optionalValuesYaml: false
             type: Values
+      artifacts:
+        primary:
+          primaryArtifactRef: ghcr
+          sources:
+            - identifier: ghcr
+              type: DockerRegistry
+              spec:
+                connectorRef: INTERVIEW_DEMO_GHCR
+                imagePath: bananamann/harness-demo
+                tag: ${{ codebase.short_sha }}
