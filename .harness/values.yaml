@@ -1,6 +1,8 @@
 # Helm values the pipeline layers over chart/values.yaml.
 # Harness resolves the <+...> expressions at deploy time.
-image: <+artifacts.primary.image>
+#
+# The image is addressed directly by this run's version tag (v<run number>), which the
+# Build stage has just pushed. The GHCR package is public, so no pull secret is needed.
+image: ghcr.io/bananamann/harness-demo:v<+pipeline.sequenceId>
 appEnv: <+infra.namespace> # namespaces are named dev and prod
-appVersion: <+artifacts.primary.tag>
-dockercfg: <+artifacts.primary.imagePullSecret>
+appVersion: v<+pipeline.sequenceId>

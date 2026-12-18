@@ -32,13 +32,3 @@ service:
                 type: Github
               optionalValuesYaml: false
             type: Values
-      artifacts:
-        primary:
-          primaryArtifactRef: ghcr
-          sources:
-            - identifier: ghcr
-              type: DockerRegistry
-              spec:
-                connectorRef: INTERVIEW_DEMO_GHCR
-                imagePath: bananamann/harness-demo
-                tag: v<+pipeline.sequenceId>

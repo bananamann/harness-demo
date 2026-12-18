@@ -1,2 +1,6 @@
 node_modules/
 .env
+# Delegate manifests downloaded from Harness contain the delegate token.
+new-delegate*.yaml
+harness-delegate*.yaml
+harness-delegate*.yml
