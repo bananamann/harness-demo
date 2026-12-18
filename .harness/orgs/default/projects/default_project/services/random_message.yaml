@@ -1,0 +1,21 @@
+service:
+  name: random_message
+  identifier: random_message
+  serviceDefinition:
+    type: NativeHelm
+    spec:
+      manifests:
+        - manifest:
+            identifier: random_message_manifest
+            spec:
+              store:
+                spec:
+                  connectorRef: HARNESS_DEMO_GH_CLASSIC
+                  repoName: bananamann/harness-demo
+                  gitFetchType: Branch
+                  branch: main
+                  paths:
+                    - .harness/values.yaml
+                type: Github
+              optionalValuesYaml: false
+            type: Values
